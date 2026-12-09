@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>指数估值观察表</title>
+<style>
+  :root{
+    --bg:#f2f2ef;
+    --card:#ffffff;
+    --ink:#14161a;
+    --ink-2:#4b5158;
+    --ink-3:#8b9099;
+    --line:#e5e3dd;
+    --line-soft:#eeede8;
+    --head:#efeee9;
+    --zebra:#fafaf8;
+    --accent:#1d3557;
+    --accent-soft:#e8ecf3;
+    --low:#1f8a5f;
+    --fair:#c08a12;
+    --high:#cf3f33;
+    --extreme:#7d1414;
+    --shadow:0 1px 2px rgba(20,22,26,.04), 0 8px 24px -12px rgba(20,22,26,.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    font-size:13.5px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(1100px 560px at 8% -12%, #e7ebe5 0%, rgba(231,235,229,0) 62%),
+      radial-gradient(880px 480px at 102% -6%, #f6ece2 0%, rgba(246,236,226,0) 58%),
+      linear-gradient(180deg,#f5f5f2 0%,#eeeee9 55%,#f4f3ef 100%);
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(20,22,26,.028) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgba(20,22,26,.028) 0 1px, transparent 1px 44px);
+    pointer-events:none;z-index:0;
+    mask-image:linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.12) 55%, transparent);
+    -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.12) 55%, transparent);
+  }
+  .wrap{position:relative;z-index:1;max-width:1360px;margin:0 auto;padding:34px 22px 60px;}
+
+  /* ---------- header ---------- */
+  .kicker{
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:10px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--ink-3);margin-bottom:10px;
+  }
+  .head{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    gap:20px;flex-wrap:wrap;padding-bottom:18px;margin-bottom:22px;
+    border-bottom:1px solid var(--line);
+  }
+  h1{
+    font-family:Georgia,"Songti SC",ui-serif,serif;
+    font-size:31px;line-height:1.15;letter-spacing:.02em;
+    margin:0 0 6px;font-weight:600;
+  }
+  .sub{color:var(--ink-2);font-size:13px;letter-spacing:.02em;}
+  .head-meta{text-align:right;font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+  .dateline{display:flex;align-items:center;gap:8px;}
+  .dateline .lb{font-size:11px;color:var(--ink-3);letter-spacing:.08em;}
+  .dateline .date{
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:15px;color:var(--ink);letter-spacing:.04em;
+  }
+  .fresh{
+    font-size:10.5px;letter-spacing:.04em;padding:1px 7px;border-radius:999px;
+    border:1px solid #cfe4d8;background:#e9f4ee;color:#126343;
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  .fresh.stale{border-color:#f0d9a8;background:#fbf2dd;color:#8a6006;}
+  .head-meta .src{color:var(--ink-3);font-size:11.5px;letter-spacing:.02em;}
+
+  /* ---------- card ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;
+  }
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;}
+  .card-t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+  .card-t-cn{font-size:13px;letter-spacing:.06em;color:var(--ink);font-weight:600;}
+  .card-chip{
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;
+    color:var(--ink-3);background:#f2f1ed;border:1px solid var(--line);
+    border-radius:999px;padding:1px 8px;
+  }
+
+  /* ---------- overview ---------- */
+  .overview{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-bottom:16px;}
+  @media (max-width:820px){.overview{grid-template-columns:1fr;}}
+  .dist-bar{
+    display:flex;height:14px;border-radius:7px;overflow:hidden;
+    background:var(--line-soft);margin-bottom:16px;
+    box-shadow:inset 0 0 0 1px rgba(20,22,26,.03);
+  }
+  .dist-bar span{display:block;height:100%;transition:width .6s cubic-bezier(.22,.61,.36,1);}
+  .seg-low{background:linear-gradient(180deg,#25a06e,#1a7b54);}
+  .seg-fair{background:linear-gradient(180deg,#d19a1d,#b17d0d);}
+  .seg-high{background:linear-gradient(180deg,#db4a3c,#bd3327);}
+  .seg-extreme{background:linear-gradient(180deg,#8f1a1a,#610f0f);}
+  .dist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  @media (max-width:480px){.dist-grid{grid-template-columns:repeat(2,1fr);gap:10px 12px;}}
+  .dist-item{border-left:2px solid var(--line);padding-left:11px;}
+  .dist-item.d-low{border-color:var(--low);}
+  .dist-item.d-fair{border-color:var(--fair);}
+  .dist-item.d-high{border-color:var(--high);}
+  .dist-item.d-extreme{border-color:var(--extreme);}
+  .dist-name{font-size:12px;color:var(--ink-2);letter-spacing:.06em;}
+  .dist-val{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums;}
+  .dist-pct{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--ink-3);}
+
+  .market{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  .gauge-num{
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:44px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  }
+  .gauge-num small{font-size:16px;color:var(--ink-3);margin-left:2px;}
+  .gauge-side{display:flex;flex-direction:column;gap:8px;padding-bottom:5px;}
+  .market-name{font-size:13px;color:var(--ink-2);letter-spacing:.05em;}
+  .micro{
+    margin:12px 0 0;padding-top:11px;border-top:1px dashed var(--line);
+    font-size:11.2px;color:var(--ink-3);line-height:1.6;letter-spacing:.01em;
+  }
+  .micro b{color:var(--ink-2);font-weight:600;}
+
+  /* ---------- tags ---------- */
+  .tag{
+    display:inline-flex;align-items:center;gap:5px;
+    font-size:11.5px;font-weight:600;letter-spacing:.05em;
+    padding:3px 9px;border-radius:999px;border:1px solid transparent;white-space:nowrap;
+  }
+  .tag::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;}
+  .t-low{color:#126343;background:#e7f5ee;border-color:#c6e8d8;}
+  .t-fair{color:#8a6006;background:#fbf3dd;border-color:#f0e0b6;}
+  .t-high{color:#a5271c;background:#fceae7;border-color:#f6cec8;}
+  .t-extreme{color:#fff;background:#7d1414;border-color:#5f0d0d;}
+  .t-extreme::before{background:#f3b5b5;}
+  .t-plain{color:var(--ink-2);background:#f2f2ef;border-color:#e4e3dd;}
+
+  /* ---------- legend ---------- */
+  .legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 22px;font-size:11.5px;color:var(--ink-2);}
+  .legend .lg{
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(255,255,255,.7);border:1px solid var(--line);
+    border-radius:999px;padding:4px 11px;
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.03em;
+  }
+  .lg i{width:9px;height:9px;border-radius:3px;display:inline-block;}
+  .lg-low i{background:var(--low);} .lg-fair i{background:var(--fair);}
+  .lg-high i{background:var(--high);} .lg-extreme i{background:var(--extreme);}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:12px;
+    padding:11px 13px;margin-bottom:14px;backdrop-filter:blur(6px);
+  }
+  .field{display:flex;align-items:center;gap:7px;}
+  .field label{font-size:11.5px;color:var(--ink-3);letter-spacing:.06em;white-space:nowrap;}
+  select,input[type="text"]{
+    font-family:inherit;font-size:12.5px;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 9px;outline:none;
+    transition:border-color .18s, box-shadow .18s;
+  }
+  select:focus,input[type="text"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  input[type="text"]{min-width:150px;}
+  .btn{
+    font-family:inherit;font-size:12.5px;cursor:pointer;border-radius:8px;padding:6px 12px;
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);transition:all .18s;
+  }
+  .btn:hover{border-color:#cfccc4;color:var(--ink);}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#16283f;border-color:#16283f;color:#fff;}
+  .checkline{
+    margin:-4px 0 16px;padding:8px 12px;border-radius:9px;
+    background:#f6f8f7;border:1px solid #e3e8e4;
+    font-size:11.8px;color:var(--ink-2);line-height:1.6;
+  }
+  .checkline.bad{background:#fcf3f1;border-color:#f0d8d3;color:#8b3a2e;}
+  .count{margin-left:auto;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--ink-3);letter-spacing:.04em;}
+
+  /* ---------- table ---------- */
+  .group{margin-bottom:26px;}
+  .group-h{display:flex;align-items:baseline;gap:10px;margin:0 0 9px;padding-left:2px;}
+  .group-h h2{margin:0;font-size:14.5px;font-weight:600;letter-spacing:.08em;}
+  .group-h .n{
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;color:var(--ink-3);
+    letter-spacing:.06em;background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 8px;
+  }
+  .tbl-wrap{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:auto;max-height:74vh;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+  }
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;table-layout:fixed;}
+  thead th{
+    position:sticky;top:0;z-index:3;
+    background:var(--head);
+    font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--ink-2);
+    text-align:left;padding:9px 7px;white-space:nowrap;
+    border-bottom:1px solid var(--line);
+  }
+  th.sortable{cursor:pointer;user-select:none;transition:color .15s,background .15s;}
+  th.sortable:hover{color:var(--ink);background:#e9e8e3;}
+  th.sortable .arrow{display:inline-block;margin-left:4px;font-size:8px;color:var(--ink-3);opacity:.5;font-family:ui-monospace,monospace;}
+  th.sortable.on{color:var(--accent);}
+  th.sortable.on .arrow{color:var(--accent);opacity:1;}
+
+  tbody td{
+    padding:8px 7px;font-size:12.4px;background:#fff;
+    border-bottom:1px solid var(--line-soft);vertical-align:middle;
+  }
+  tbody tr:nth-child(even) td{background:var(--zebra);}
+  tbody tr:hover td{background:#f4f6f8;}
+  tbody tr:last-child td{border-bottom:none;}
+
+  /* 粘住首列（横向滚动时仍知道是哪只指数） */
+  thead th:first-child,tbody td:first-child{position:sticky;left:0;}
+  thead th:first-child{
+    z-index:5;padding-left:14px;
+    box-shadow:1px 0 0 var(--line-soft), 8px 0 12px -10px rgba(20,22,26,.22);
+  }
+  tbody td:first-child{z-index:2;padding-left:14px;box-shadow:1px 0 0 var(--line-soft);}
+  thead th:last-child{padding-right:14px;}
+  tbody td:last-child{padding-right:14px;}
+
+  .name{
+    font-weight:600;letter-spacing:.02em;font-size:12.6px;
+    display:flex;align-items:center;gap:6px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .mchip{
+    display:inline-block;font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:9px;letter-spacing:.04em;color:var(--ink-3);
+    background:#f1f0ec;border-radius:3px;padding:0 3px;margin-right:4px;vertical-align:1px;
+  }
+  .num{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:0;}
+  .num-strong{font-size:12.6px;font-weight:600;}
+  .fund{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;color:var(--ink-2);}
+  .dash{color:#b9bdc4;font-family:ui-monospace,monospace;}
+  .anomaly{color:#b3271c;font-size:11px;font-style:normal;}
+  .anomaly::after{content:"";}
+
+  /* ---------- percentile bar ---------- */
+  .pct{width:100%;}
+  .track{
+    position:relative;height:18px;border-radius:5px;background:#f0efea;
+    box-shadow:inset 0 0 0 1px rgba(20,22,26,.06);
+  }
+  .track-grad{
+    position:absolute;inset:0;border-radius:5px;
+    background:linear-gradient(90deg,#2c9a70 0%,#4fa27a 12%,#b8860f 34%,#d9a316 56%,#d24a3c 74%,#8f1a1a 88%,#5f0d0d 100%);
+  }
+  .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.72);mix-blend-mode:soft-light;}
+  .knob{
+    position:absolute;top:-4px;height:5px;width:2px;z-index:3;
+    background:var(--ink);transform:translateX(-1px);
+    box-shadow:0 0 0 1px rgba(255,255,255,.6);border-radius:1px;
+  }
+  .knob::after{
+    content:"";position:absolute;left:0;top:21px;width:2px;height:5px;
+    background:var(--ink);border-radius:1px;
+  }
+  .pct-num{
+    position:absolute;top:50%;transform:translate(-50%,-50%);z-index:2;
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:9.5px;font-weight:700;letter-spacing:0;color:var(--ink);
+    background:rgba(255,255,255,.96);border-radius:3px;padding:0 3px;line-height:13px;
+    white-space:nowrap;box-shadow:0 1px 2px rgba(20,22,26,.18);
+  }
+
+  /* ---------- footer cards ---------- */
+  .foot{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:30px;}
+  @media (max-width:820px){.foot{grid-template-columns:1fr;}}
+  .q-list{display:flex;flex-direction:column;gap:9px;}
+  .q-row{display:flex;align-items:center;gap:10px;font-size:12.6px;color:var(--ink-2);}
+  .q-row b{color:var(--ink);font-weight:600;}
+  .q-row i{width:7px;height:7px;border-radius:2px;flex:none;}
+
+  .matrix{width:100%;border-collapse:collapse;font-size:12.2px;}
+  .matrix th{
+    text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);
+    padding:0 8px 7px;border-bottom:1px solid var(--line);font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  .matrix td{padding:8px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+  .matrix tr:last-child td{border-bottom:none;}
+  .matrix td:first-child{padding-left:0;}
+  .matrix td:last-child{color:var(--ink-2);}
+  .kv{display:flex;flex-direction:column;gap:10px;}
+  .kv-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:12.6px;}
+  .kv-row span{color:var(--ink-2);}
+  .kv-row b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums;}
+  .kv-note{font-size:11.2px;color:var(--ink-3);line-height:1.6;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);}
+
+  .empty{padding:44px 20px;text-align:center;color:var(--ink-3);font-size:13px;}
+  .muted{color:var(--ink-3);}
+  .note{
+    margin-top:26px;font-size:11px;color:var(--ink-3);letter-spacing:.03em;
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    border-top:1px solid var(--line);padding-top:14px;
+  }
+  .disclaimer{
+    margin-top:12px;padding:11px 14px;border-radius:10px;
+    background:#fbf6f4;border:1px solid #f0dcd6;color:#8b3a2e;
+    font-size:11.5px;line-height:1.65;
+  }
+  .prov{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;}
+  .prov li{font-size:12.2px;color:var(--ink-2);line-height:1.65;}
+  .prov li b{color:var(--ink);font-weight:600;}
+
+  /* ---------- drawer ---------- */
+  .drawer{
+    position:fixed;inset:0;z-index:50;background:rgba(20,22,26,.42);
+    display:none;align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(3px);
+  }
+  .drawer.open{display:flex;}
+  .panel{
+    width:100%;max-width:660px;background:#fff;border-radius:16px;
+    border:1px solid var(--line);padding:22px;
+    box-shadow:0 30px 80px -30px rgba(20,22,26,.5);
+  }
+  .panel h3{margin:0 0 4px;font-size:16px;letter-spacing:.05em;}
+  .panel p.hint{margin:0 0 14px;font-size:12px;color:var(--ink-3);line-height:1.6;}
+  .panel textarea{
+    width:100%;height:230px;resize:vertical;
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:11.5px;line-height:1.6;color:var(--ink);
+    background:#fbfbfa;border:1px solid var(--line);border-radius:10px;padding:12px;outline:none;
+  }
+  .panel textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .panel-bar{display:flex;gap:9px;align-items:center;margin-top:14px;flex-wrap:wrap;}
+  .msg{font-size:12px;color:var(--high);min-height:18px;margin-top:8px;}
+  .msg.ok{color:var(--low);}
+
+  /* ---------- print ---------- */
+  @media print{
+    body{background:#fff;}
+    body::before{display:none;}
+    .toolbar,.drawer,.btn,.fresh{display:none !important;}
+    .tbl-wrap{max-height:none;overflow:visible;box-shadow:none;}
+    .card{box-shadow:none;break-inside:avoid;}
+    thead th{position:static;}
+    thead th:first-child,tbody td:first-child{position:static;box-shadow:none;}
+    .group{break-inside:auto;}
+    thead{display:table-header-group;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">Index Valuation · Watchboard</div>
+
+  <div class="head">
+    <div>
+      <h1>指数估值观察表</h1>
+      <div class="sub">估值分位与分档判断</div>
+    </div>
+    <div class="head-meta">
+      <div class="dateline">
+        <span class="lb">数据截止日</span>
+        <span class="date" id="dataDate">--</span>
+        <span class="fresh" id="freshTag">--</span>
+      </div>
+      <div class="src">数据来源：韭圈儿指数估值库（按指数代码逐只取数）</div>
+    </div>
+  </div>
+
+  <div class="overview">
+    <div class="card">
+      <div class="card-h">
+        <span class="card-t-cn">全市场估值分布</span>
+        <span class="card-chip" id="distTotal">--</span>
+      </div>
+      <div class="dist-bar" id="distBar"></div>
+      <div class="dist-grid" id="distGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">
+        <span class="card-t-cn">全市场估值</span>
+        <span class="card-t" id="marketCode">000985</span>
+      </div>
+      <div class="market" id="marketBox"></div>
+      <p class="micro" id="marketMicro"></p>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="lg lg-low"><i></i>低估 &lt;20%</span>
+    <span class="lg lg-fair"><i></i>合理 20–&lt;60%</span>
+    <span class="lg lg-high"><i></i>高估 60–&lt;80%</span>
+    <span class="lg lg-extreme"><i></i>极高 ≥80%</span>
+  </div>
+
+  <div class="toolbar">
+    <div class="field">
+      <label for="fc">分类</label>
+      <select id="fc"><option value="__all">全部</option></select>
+    </div>
+    <div class="field">
+      <label for="fj">估值</label>
+      <select id="fj"><option value="__all">全部</option></select>
+    </div>
+    <div class="field">
+      <label for="fk">搜索</label>
+      <input type="text" id="fk" placeholder="输入指数名称">
+    </div>
+    <button class="btn" id="freset">重置</button>
+    <button class="btn" id="csvBtn">导出当前视图 CSV</button>
+    <button class="btn" id="checkBtn">数据自检</button>
+    <button class="btn" id="openImport">导入数据</button>
+    <span class="count" id="countInfo">--</span>
+  </div>
+  <div class="checkline" id="checkOut" hidden></div>
+
+  <div id="groups"></div>
+
+  <div class="foot">
+    <div class="card">
+      <div class="card-h">
+        <span class="card-t-cn">估值分档与操作参考（示例）</span>
+        <span class="card-t">Quadrant</span>
+      </div>
+      <div id="quadrantBox"></div>
+      <p class="kv-note" style="border-top:none;padding-top:0;margin-top:10px;color:var(--ink-3)">
+        右侧动作为常见分档习惯的<b style="color:var(--ink-2)">示例</b>，非策略建议；同一分位在不同指数上的含义并不等价。
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-h">
+        <span class="card-t-cn">无风险利率与风险溢价</span>
+        <span class="card-t">Risk-free</span>
+      </div>
+      <div id="riskFreeBox"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-h">
+      <span class="card-t-cn">数据说明</span>
+      <span class="card-t">Provenance</span>
+    </div>
+    <ol class="prov" id="provList"></ol>
+  </div>
+
+  <div class="disclaimer">
+    <b>免责声明</b>　本页仅为公开数据的整理与分档展示，不构成任何投资建议或要约。估值分位是历史统计位置，不代表未来收益；分位口径、样本区间与数据源差异都会改变结论。
+  </div>
+
+  <div class="note">
+    <span>缺失的估值字段显示 <b>--</b>（基金代码可能仍有值）；不做 PE/PB/分位推算。</span>
+    <span id="noteMeta">—</span>
+  </div>
+</div>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="panel">
+    <h3 id="drawerTitle">导入指数估值 JSON</h3>
+    <p class="hint">粘贴完整 JSON（date / overview / rows / footer），或选择 .json 文件。解析后即刻重渲染；结构不合法会被拒绝并提示原因。</p>
+    <textarea id="jsonInput" spellcheck="false" placeholder='{"date":"...","overview":{...},"rows":[...],"footer":{...}}'></textarea>
+    <div class="panel-bar">
+      <button class="btn btn-primary" id="applyJson">解析并渲染</button>
+      <input type="file" id="fileInput" accept=".json,application/json" style="font-size:12px;">
+      <button class="btn" id="restoreJson" style="margin-left:auto">还原内置数据</button>
+      <button class="btn" id="closeImport">关闭</button>
+    </div>
+    <div class="msg" id="importMsg"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+ * DATA —— 公开数据源取数（韭圈儿指数估值库，2026-12-08 收盘）
+ * 缺失字段为 "--"，未做任何推算
+ * ======================================================= */
+const DATA = {
+ "date": "2026-12-18",
+ "overview": {
+  "distribution": {
+   "低估": 21,
+   "合理": 26,
+   "高估": 7,
+   "极高": 12
+  },
+  "all_market": {
+   "name": "中证全指",
+   "percentile": 69.6,
+   "judge": "高估",
+   "pe": "19.24",
+   "pb": "1.54",
+   "pbPercentile": 20.2
+  }
+ },
+ "rows": [
+  {
+   "category": "一、A股核心宽基",
+   "order": 1,
+   "name": "深证100",
+   "mainMetric": "PE",
+   "currentValue": "17.88",
+   "percentile": 7.1,
+   "judge": "低估",
+   "pe": "17.88",
+   "pb": "2.41",
+   "dividendYield": "2.13%",
+   "pePercentile": 7.1,
+   "pbPercentile": 16.9,
+   "etfOnExchange": "159901",
+   "etfOffExchange": "110019"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 2,
+   "name": "深证成指",
+   "mainMetric": "PE",
+   "currentValue": "23.90",
+   "percentile": 23.9,
+   "judge": "合理",
+   "pe": "23.90",
+   "pb": "2.22",
+   "dividendYield": "1.90%",
+   "pePercentile": 23.9,
+   "pbPercentile": 17.8,
+   "etfOnExchange": "159943",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 3,
+   "name": "中证1000",
+   "mainMetric": "PE",
+   "currentValue": "35.82",
+   "percentile": 28.3,
+   "judge": "合理",
+   "pe": "35.82",
+   "pb": "1.91",
+   "dividendYield": "1.36%",
+   "pePercentile": 28.3,
+   "pbPercentile": 10.1,
+   "etfOnExchange": "512100",
+   "etfOffExchange": "006486"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 4,
+   "name": "国证2000",
+   "mainMetric": "PE",
+   "currentValue": "41.13",
+   "percentile": 47.1,
+   "judge": "合理",
+   "pe": "41.13",
+   "pb": "1.91",
+   "dividendYield": "1.34%",
+   "pePercentile": 47.1,
+   "pbPercentile": 9.3,
+   "etfOnExchange": "159628",
+   "etfOffExchange": "270026"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 5,
+   "name": "中证500",
+   "mainMetric": "PE",
+   "currentValue": "25.86",
+   "percentile": 45.6,
+   "judge": "合理",
+   "pe": "25.86",
+   "pb": "1.89",
+   "dividendYield": "1.81%",
+   "pePercentile": 45.6,
+   "pbPercentile": 49.0,
+   "etfOnExchange": "510500",
+   "etfOffExchange": "000008"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 6,
+   "name": "中证A500",
+   "mainMetric": "PE",
+   "currentValue": "15.50",
+   "percentile": 61.2,
+   "judge": "高估",
+   "pe": "15.50",
+   "pb": "1.52",
+   "dividendYield": "2.79%",
+   "pePercentile": 61.2,
+   "pbPercentile": 21.3,
+   "etfOnExchange": "563360",
+   "etfOffExchange": "019510"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 7,
+   "name": "MSCI中国A50",
+   "mainMetric": "PE",
+   "currentValue": "12.63",
+   "percentile": 86.7,
+   "judge": "极高",
+   "pe": "12.63",
+   "pb": "1.39",
+   "dividendYield": "3.23%",
+   "pePercentile": 86.7,
+   "pbPercentile": 58.6,
+   "etfOnExchange": "560050",
+   "etfOffExchange": "014533"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 8,
+   "name": "中证800",
+   "mainMetric": "PE",
+   "currentValue": "14.56",
+   "percentile": 59.0,
+   "judge": "合理",
+   "pe": "14.56",
+   "pb": "1.43",
+   "dividendYield": "2.78%",
+   "pePercentile": 59.0,
+   "pbPercentile": 31.2,
+   "etfOnExchange": "515800",
+   "etfOffExchange": "001588"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 9,
+   "name": "中证全指",
+   "mainMetric": "PE",
+   "currentValue": "19.24",
+   "percentile": 69.6,
+   "judge": "高估",
+   "pe": "19.24",
+   "pb": "1.54",
+   "dividendYield": "2.35%",
+   "pePercentile": 69.6,
+   "pbPercentile": 20.2,
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 10,
+   "name": "沪深300",
+   "mainMetric": "PE",
+   "currentValue": "13.33",
+   "percentile": 62.7,
+   "judge": "高估",
+   "pe": "13.33",
+   "pb": "1.36",
+   "dividendYield": "3.00%",
+   "pePercentile": 62.7,
+   "pbPercentile": 30.4,
+   "etfOnExchange": "510300",
+   "etfOffExchange": "000051"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 11,
+   "name": "中证A100",
+   "mainMetric": "PE",
+   "currentValue": "15.09",
+   "percentile": 83.2,
+   "judge": "极高",
+   "pe": "15.09",
+   "pb": "1.77",
+   "dividendYield": "2.86%",
+   "pePercentile": 83.2,
+   "pbPercentile": 87.6,
+   "etfOnExchange": "561200",
+   "etfOffExchange": "007135"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 12,
+   "name": "上证50",
+   "mainMetric": "PE",
+   "currentValue": "11.90",
+   "percentile": 89.5,
+   "judge": "极高",
+   "pe": "11.90",
+   "pb": "1.28",
+   "dividendYield": "3.33%",
+   "pePercentile": 89.5,
+   "pbPercentile": 71.6,
+   "etfOnExchange": "510050",
+   "etfOffExchange": "001051"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 13,
+   "name": "上证180",
+   "mainMetric": "PE",
+   "currentValue": "12.24",
+   "percentile": 81.6,
+   "judge": "极高",
+   "pe": "12.24",
+   "pb": "1.22",
+   "dividendYield": "3.25%",
+   "pePercentile": 81.6,
+   "pbPercentile": 46.4,
+   "etfOnExchange": "510180",
+   "etfOffExchange": "014979"
+  },
+  {
+   "category": "一、A股核心宽基",
+   "order": 14,
+   "name": "北证50",
+   "mainMetric": "PE",
+   "currentValue": "36.05",
+   "percentile": 53.4,
+   "judge": "合理",
+   "pe": "36.05",
+   "pb": "3.25",
+   "dividendYield": "0.93%",
+   "pePercentile": 53.4,
+   "pbPercentile": 45.1,
+   "etfOnExchange": "--",
+   "etfOffExchange": "017512"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 1,
+   "name": "MSCI美国50",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 2,
+   "name": "纳斯达克100",
+   "mainMetric": "PE",
+   "currentValue": "24.77",
+   "percentile": 11.8,
+   "judge": "低估",
+   "pe": "24.77",
+   "pb": "10.03",
+   "dividendYield": "0.52%",
+   "pePercentile": 11.8,
+   "pbPercentile": 95.5,
+   "etfOnExchange": "513100",
+   "etfOffExchange": "000834"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 3,
+   "name": "标普500",
+   "mainMetric": "PE",
+   "currentValue": "21.90",
+   "percentile": 19.1,
+   "judge": "低估",
+   "pe": "21.90",
+   "pb": "5.24",
+   "dividendYield": "1.12%",
+   "pePercentile": 19.1,
+   "pbPercentile": 93.8,
+   "etfOnExchange": "513500",
+   "etfOffExchange": "050025"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 4,
+   "name": "道琼斯工业",
+   "mainMetric": "PE",
+   "currentValue": "20.90",
+   "percentile": 19.4,
+   "judge": "低估",
+   "pe": "20.90",
+   "pb": "7.01",
+   "dividendYield": "0.87%",
+   "pePercentile": 19.4,
+   "pbPercentile": 78.9,
+   "etfOnExchange": "513400",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 5,
+   "name": "恒生指数",
+   "mainMetric": "PE",
+   "currentValue": "9.89",
+   "percentile": 34.9,
+   "judge": "合理",
+   "pe": "9.89",
+   "pb": "1.21",
+   "dividendYield": "4.10%",
+   "pePercentile": 34.9,
+   "pbPercentile": 74.8,
+   "etfOnExchange": "159920",
+   "etfOffExchange": "000071"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 6,
+   "name": "恒生国企",
+   "mainMetric": "PE",
+   "currentValue": "9.19",
+   "percentile": 60.7,
+   "judge": "高估",
+   "pe": "9.19",
+   "pb": "0.98",
+   "dividendYield": "4.00%",
+   "pePercentile": 60.7,
+   "pbPercentile": 52.3,
+   "etfOnExchange": "510900",
+   "etfOffExchange": "110031"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 7,
+   "name": "印度NIFTY50",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 8,
+   "name": "德国DAX",
+   "mainMetric": "PE",
+   "currentValue": "17.68",
+   "percentile": 54.4,
+   "judge": "合理",
+   "pe": "17.68",
+   "pb": "1.56",
+   "dividendYield": "0.11%",
+   "pePercentile": 54.4,
+   "pbPercentile": 22.5,
+   "etfOnExchange": "159561",
+   "etfOffExchange": "000614"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 9,
+   "name": "法国CAC40",
+   "mainMetric": "PE",
+   "currentValue": "17.40",
+   "percentile": 47.1,
+   "judge": "合理",
+   "pe": "17.40",
+   "pb": "1.97",
+   "dividendYield": "3.12%",
+   "pePercentile": 47.1,
+   "pbPercentile": 85.3,
+   "etfOnExchange": "513080",
+   "etfOffExchange": "021539"
+  },
+  {
+   "category": "二、全球市场主要宽基",
+   "order": 10,
+   "name": "日经225",
+   "mainMetric": "PE",
+   "currentValue": "23.25",
+   "percentile": 85.2,
+   "judge": "极高",
+   "pe": "23.25",
+   "pb": "2.76",
+   "dividendYield": "1.30%",
+   "pePercentile": 85.2,
+   "pbPercentile": 99.9,
+   "etfOnExchange": "513000",
+   "etfOffExchange": "020712"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 1,
+   "name": "红利质量",
+   "mainMetric": "PE",
+   "currentValue": "17.88",
+   "percentile": 45.7,
+   "judge": "合理",
+   "pe": "17.88",
+   "pb": "3.15",
+   "dividendYield": "3.57%",
+   "pePercentile": 45.7,
+   "pbPercentile": 36.5,
+   "etfOnExchange": "159209",
+   "etfOffExchange": "016440"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 2,
+   "name": "自由现金流",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 3,
+   "name": "消费红利",
+   "mainMetric": "PE",
+   "currentValue": "23.00",
+   "percentile": 29.4,
+   "judge": "合理",
+   "pe": "23.00",
+   "pb": "4.02",
+   "dividendYield": "4.80%",
+   "pePercentile": 29.4,
+   "pbPercentile": 9.5,
+   "etfOnExchange": "--",
+   "etfOffExchange": "008928"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 4,
+   "name": "深证红利",
+   "mainMetric": "PE",
+   "currentValue": "15.40",
+   "percentile": 36.6,
+   "judge": "合理",
+   "pe": "15.40",
+   "pb": "2.31",
+   "dividendYield": "4.02%",
+   "pePercentile": 36.6,
+   "pbPercentile": 54.9,
+   "etfOnExchange": "159905",
+   "etfOffExchange": "481012"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 5,
+   "name": "价值100",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 6,
+   "name": "红利低波",
+   "mainMetric": "PE",
+   "currentValue": "8.98",
+   "percentile": 78.5,
+   "judge": "高估",
+   "pe": "8.98",
+   "pb": "0.86",
+   "dividendYield": "4.62%",
+   "pePercentile": 78.5,
+   "pbPercentile": 62.0,
+   "etfOnExchange": "512890",
+   "etfOffExchange": "007466"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 7,
+   "name": "红利低波100",
+   "mainMetric": "PE",
+   "currentValue": "9.82",
+   "percentile": 91.2,
+   "judge": "极高",
+   "pe": "9.82",
+   "pb": "0.86",
+   "dividendYield": "4.81%",
+   "pePercentile": 91.2,
+   "pbPercentile": 56.4,
+   "etfOnExchange": "515100",
+   "etfOffExchange": "008114"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 8,
+   "name": "中证红利",
+   "mainMetric": "PE",
+   "currentValue": "9.00",
+   "percentile": 84.7,
+   "judge": "极高",
+   "pe": "9.00",
+   "pb": "0.87",
+   "dividendYield": "4.18%",
+   "pePercentile": 84.7,
+   "pbPercentile": 57.1,
+   "etfOnExchange": "515080",
+   "etfOffExchange": "012643"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 9,
+   "name": "300红利低波",
+   "mainMetric": "PE",
+   "currentValue": "9.45",
+   "percentile": 96.6,
+   "judge": "极高",
+   "pe": "9.45",
+   "pb": "0.90",
+   "dividendYield": "4.12%",
+   "pePercentile": 96.6,
+   "pbPercentile": 66.4,
+   "etfOnExchange": "515300",
+   "etfOffExchange": "007605"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 10,
+   "name": "港股通红利",
+   "mainMetric": "PE",
+   "currentValue": "7.30",
+   "percentile": 77.8,
+   "judge": "高估",
+   "pe": "7.30",
+   "pb": "0.72",
+   "dividendYield": "5.69%",
+   "pePercentile": 77.8,
+   "pbPercentile": 84.5,
+   "etfOnExchange": "513530",
+   "etfOffExchange": "018387"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 11,
+   "name": "上证红利",
+   "mainMetric": "PE",
+   "currentValue": "9.26",
+   "percentile": 97.6,
+   "judge": "极高",
+   "pe": "9.26",
+   "pb": "0.89",
+   "dividendYield": "4.29%",
+   "pePercentile": 97.6,
+   "pbPercentile": 68.0,
+   "etfOnExchange": "510880",
+   "etfOffExchange": "012761"
+  },
+  {
+   "category": "三、红利策略与特色宽基",
+   "order": 12,
+   "name": "央企红利50",
+   "mainMetric": "PE",
+   "currentValue": "9.94",
+   "percentile": 98.0,
+   "judge": "极高",
+   "pe": "9.94",
+   "pb": "0.96",
+   "dividendYield": "4.02%",
+   "pePercentile": 98.0,
+   "pbPercentile": 77.5,
+   "etfOnExchange": "561580",
+   "etfOffExchange": "020250"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 1,
+   "name": "创业板50",
+   "mainMetric": "PE",
+   "currentValue": "20.85",
+   "percentile": 0.6,
+   "judge": "低估",
+   "pe": "20.85",
+   "pb": "3.82",
+   "dividendYield": "1.45%",
+   "pePercentile": 0.6,
+   "pbPercentile": 7.9,
+   "etfOnExchange": "159949",
+   "etfOffExchange": "007464"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 2,
+   "name": "科创100",
+   "mainMetric": "PE",
+   "currentValue": "66.29",
+   "percentile": 5.8,
+   "judge": "低估",
+   "pe": "66.29",
+   "pb": "4.75",
+   "dividendYield": "0.42%",
+   "pePercentile": 5.8,
+   "pbPercentile": 59.6,
+   "etfOnExchange": "588220",
+   "etfOffExchange": "019857"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 3,
+   "name": "创业板指",
+   "mainMetric": "PE",
+   "currentValue": "26.97",
+   "percentile": 4.3,
+   "judge": "低估",
+   "pe": "26.97",
+   "pb": "3.84",
+   "dividendYield": "1.31%",
+   "pePercentile": 4.3,
+   "pbPercentile": 18.0,
+   "etfOnExchange": "159915",
+   "etfOffExchange": "001592"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 4,
+   "name": "基本面50",
+   "mainMetric": "PE",
+   "currentValue": "10.09",
+   "percentile": 77.7,
+   "judge": "高估",
+   "pe": "10.09",
+   "pb": "1.00",
+   "dividendYield": "4.02%",
+   "pePercentile": 77.7,
+   "pbPercentile": 40.8,
+   "etfOnExchange": "512750",
+   "etfOffExchange": "160716"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 5,
+   "name": "300价值",
+   "mainMetric": "PE",
+   "currentValue": "9.65",
+   "percentile": 85.8,
+   "judge": "极高",
+   "pe": "9.65",
+   "pb": "0.93",
+   "dividendYield": "4.04%",
+   "pePercentile": 85.8,
+   "pbPercentile": 51.7,
+   "etfOnExchange": "562320",
+   "etfOffExchange": "007800"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 6,
+   "name": "创业板综",
+   "mainMetric": "PE",
+   "currentValue": "42.08",
+   "percentile": 6.0,
+   "judge": "低估",
+   "pe": "42.08",
+   "pb": "3.18",
+   "dividendYield": "1.05%",
+   "pePercentile": 6.0,
+   "pbPercentile": 14.4,
+   "etfOnExchange": "159541",
+   "etfOffExchange": "020271"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 7,
+   "name": "中证养老",
+   "mainMetric": "PE",
+   "currentValue": "16.17",
+   "percentile": 21.2,
+   "judge": "合理",
+   "pe": "16.17",
+   "pb": "1.75",
+   "dividendYield": "2.76%",
+   "pePercentile": 21.2,
+   "pbPercentile": 6.5,
+   "etfOnExchange": "516560",
+   "etfOffExchange": "000968"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 8,
+   "name": "300成长",
+   "mainMetric": "PE",
+   "currentValue": "14.50",
+   "percentile": 17.5,
+   "judge": "低估",
+   "pe": "14.50",
+   "pb": "2.04",
+   "dividendYield": "1.92%",
+   "pePercentile": 17.5,
+   "pbPercentile": 6.2,
+   "etfOnExchange": "562310",
+   "etfOffExchange": "017996"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 9,
+   "name": "科创板50",
+   "mainMetric": "PE",
+   "currentValue": "44.30",
+   "percentile": 29.1,
+   "judge": "合理",
+   "pe": "44.30",
+   "pb": "7.63",
+   "dividendYield": "0.15%",
+   "pePercentile": 29.1,
+   "pbPercentile": 89.9,
+   "etfOnExchange": "588000",
+   "etfOffExchange": "011608"
+  },
+  {
+   "category": "四、板块宽基与策略",
+   "order": 10,
+   "name": "成长100",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 1,
+   "name": "光伏产业",
+   "mainMetric": "PB",
+   "currentValue": "1.58",
+   "percentile": 0.7,
+   "judge": "低估",
+   "pe": "-61.11",
+   "pb": "1.58",
+   "dividendYield": "1.15%",
+   "pePercentile": 7.2,
+   "pbPercentile": 0.7,
+   "etfOnExchange": "515790",
+   "etfOffExchange": "011102"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 2,
+   "name": "中证中药",
+   "mainMetric": "PE",
+   "currentValue": "23.67",
+   "percentile": 19.5,
+   "judge": "低估",
+   "pe": "23.67",
+   "pb": "2.05",
+   "dividendYield": "3.73%",
+   "pePercentile": 19.5,
+   "pbPercentile": 4.2,
+   "etfOnExchange": "560080",
+   "etfOffExchange": "016891"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 3,
+   "name": "全指医药",
+   "mainMetric": "PE",
+   "currentValue": "28.67",
+   "percentile": 15.8,
+   "judge": "低估",
+   "pe": "28.67",
+   "pb": "2.88",
+   "dividendYield": "1.77%",
+   "pePercentile": 15.8,
+   "pbPercentile": 5.2,
+   "etfOnExchange": "159929",
+   "etfOffExchange": "005112"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 4,
+   "name": "食品饮料",
+   "mainMetric": "PE",
+   "currentValue": "23.93",
+   "percentile": 29.7,
+   "judge": "合理",
+   "pe": "23.93",
+   "pb": "3.61",
+   "dividendYield": "4.43%",
+   "pePercentile": 29.7,
+   "pbPercentile": 6.3,
+   "etfOnExchange": "515170",
+   "etfOffExchange": "001631"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 5,
+   "name": "800消费",
+   "mainMetric": "PE",
+   "currentValue": "28.83",
+   "percentile": 48.0,
+   "judge": "合理",
+   "pe": "28.83",
+   "pb": "4.00",
+   "dividendYield": "4.21%",
+   "pePercentile": 48.0,
+   "pbPercentile": 11.3,
+   "etfOnExchange": "159928",
+   "etfOffExchange": "000248"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 6,
+   "name": "中证白酒",
+   "mainMetric": "PE",
+   "currentValue": "23.85",
+   "percentile": 29.4,
+   "judge": "合理",
+   "pe": "23.85",
+   "pb": "4.71",
+   "dividendYield": "5.11%",
+   "pePercentile": 29.4,
+   "pbPercentile": 9.2,
+   "etfOnExchange": "--",
+   "etfOffExchange": "161725"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 7,
+   "name": "300医药",
+   "mainMetric": "PE",
+   "currentValue": "24.89",
+   "percentile": 4.2,
+   "judge": "低估",
+   "pe": "24.89",
+   "pb": "3.80",
+   "dividendYield": "1.60%",
+   "pePercentile": 4.2,
+   "pbPercentile": 29.1,
+   "etfOnExchange": "512010",
+   "etfOffExchange": "001344"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 8,
+   "name": "中证银行",
+   "mainMetric": "PB",
+   "currentValue": "0.72",
+   "percentile": 54.9,
+   "judge": "合理",
+   "pe": "7.65",
+   "pb": "0.72",
+   "dividendYield": "4.05%",
+   "pePercentile": 96.6,
+   "pbPercentile": 54.9,
+   "etfOnExchange": "512800",
+   "etfOffExchange": "001594"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 9,
+   "name": "中证医疗",
+   "mainMetric": "PE",
+   "currentValue": "27.44",
+   "percentile": 12.3,
+   "judge": "低估",
+   "pe": "27.44",
+   "pb": "3.35",
+   "dividendYield": "1.45%",
+   "pePercentile": 12.3,
+   "pbPercentile": 10.6,
+   "etfOnExchange": "512170",
+   "etfOffExchange": "012634"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 10,
+   "name": "医药50",
+   "mainMetric": "PE",
+   "currentValue": "23.30",
+   "percentile": 3.1,
+   "judge": "低估",
+   "pe": "23.30",
+   "pb": "3.85",
+   "dividendYield": "1.80%",
+   "pePercentile": 3.1,
+   "pbPercentile": 8.2,
+   "etfOnExchange": "515950",
+   "etfOffExchange": "012801"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 11,
+   "name": "家用电器",
+   "mainMetric": "PE",
+   "currentValue": "17.38",
+   "percentile": 58.9,
+   "judge": "合理",
+   "pe": "17.38",
+   "pb": "2.47",
+   "dividendYield": "3.72%",
+   "pePercentile": 58.9,
+   "pbPercentile": 9.6,
+   "etfOnExchange": "159996",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 12,
+   "name": "细分医药",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 13,
+   "name": "中国互联网50",
+   "mainMetric": "PE",
+   "currentValue": "13.01",
+   "percentile": 0.7,
+   "judge": "低估",
+   "pe": "13.01",
+   "pb": "1.66",
+   "dividendYield": "2.43%",
+   "pePercentile": 0.7,
+   "pbPercentile": "--",
+   "etfOnExchange": "513050",
+   "etfOffExchange": "006327"
+  },
+  {
+   "category": "五、主要行业",
+   "order": 14,
+   "name": "恒生科技",
+   "mainMetric": "PE",
+   "currentValue": "17.05",
+   "percentile": 2.7,
+   "judge": "低估",
+   "pe": "17.05",
+   "pb": "2.41",
+   "dividendYield": "1.60%",
+   "pePercentile": 2.7,
+   "pbPercentile": 21.8,
+   "etfOnExchange": "513180",
+   "etfOffExchange": "012348"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 1,
+   "name": "医疗创新",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 2,
+   "name": "中证新能",
+   "mainMetric": "PE",
+   "currentValue": "23.72",
+   "percentile": 21.0,
+   "judge": "合理",
+   "pe": "23.72",
+   "pb": "1.80",
+   "dividendYield": "1.89%",
+   "pePercentile": 21.0,
+   "pbPercentile": 0.8,
+   "etfOnExchange": "516160",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 3,
+   "name": "中证传媒",
+   "mainMetric": "PE",
+   "currentValue": "32.46",
+   "percentile": 38.6,
+   "judge": "合理",
+   "pe": "32.46",
+   "pb": "1.97",
+   "dividendYield": "2.11%",
+   "pePercentile": 38.6,
+   "pbPercentile": 13.2,
+   "etfOnExchange": "512980",
+   "etfOffExchange": "004752"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 4,
+   "name": "CS新能车",
+   "mainMetric": "PE",
+   "currentValue": "15.84",
+   "percentile": 1.7,
+   "judge": "低估",
+   "pe": "15.84",
+   "pb": "2.23",
+   "dividendYield": "1.79%",
+   "pePercentile": 1.7,
+   "pbPercentile": 1.3,
+   "etfOnExchange": "515030",
+   "etfOffExchange": "012698"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 5,
+   "name": "机器人",
+   "mainMetric": "PE",
+   "currentValue": "49.36",
+   "percentile": 46.8,
+   "judge": "合理",
+   "pe": "49.36",
+   "pb": "3.96",
+   "dividendYield": "0.87%",
+   "pePercentile": 46.8,
+   "pbPercentile": 64.0,
+   "etfOnExchange": "159530",
+   "etfOffExchange": "014880"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 6,
+   "name": "50互联",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 7,
+   "name": "港股通创新药",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "159570",
+   "etfOffExchange": "021030"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 8,
+   "name": "中证环保",
+   "mainMetric": "PE",
+   "currentValue": "24.81",
+   "percentile": 34.7,
+   "judge": "合理",
+   "pe": "24.81",
+   "pb": "1.98",
+   "dividendYield": "2.20%",
+   "pePercentile": 34.7,
+   "pbPercentile": 3.2,
+   "etfOnExchange": "512580",
+   "etfOffExchange": "001064"
+  },
+  {
+   "category": "六、细分行业",
+   "order": 9,
+   "name": "中证军工",
+   "mainMetric": "PE",
+   "currentValue": "51.78",
+   "percentile": 12.1,
+   "judge": "低估",
+   "pe": "51.78",
+   "pb": "2.84",
+   "dividendYield": "0.82%",
+   "pePercentile": 12.1,
+   "pbPercentile": 33.8,
+   "etfOnExchange": "512660",
+   "etfOffExchange": "000596"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 1,
+   "name": "基建工程",
+   "mainMetric": "PB",
+   "currentValue": "0.58",
+   "percentile": 1.0,
+   "judge": "低估",
+   "pe": "10.75",
+   "pb": "0.58",
+   "dividendYield": "3.31%",
+   "pePercentile": 82.7,
+   "pbPercentile": 1.0,
+   "etfOnExchange": "159635",
+   "etfOffExchange": "005223"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 2,
+   "name": "中证能源",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 3,
+   "name": "300周期",
+   "mainMetric": "PB",
+   "currentValue": "0.95",
+   "percentile": 42.2,
+   "judge": "合理",
+   "pe": "9.46",
+   "pb": "0.95",
+   "dividendYield": "3.70%",
+   "pePercentile": 61.6,
+   "pbPercentile": 42.2,
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 4,
+   "name": "证券精选",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 5,
+   "name": "国证地产",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 6,
+   "name": "细分化工",
+   "mainMetric": "PB",
+   "currentValue": "2.03",
+   "percentile": 21.0,
+   "judge": "合理",
+   "pe": "13.56",
+   "pb": "2.03",
+   "dividendYield": "2.28%",
+   "pePercentile": 7.2,
+   "pbPercentile": 21.0,
+   "etfOnExchange": "159870",
+   "etfOffExchange": "012537"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 7,
+   "name": "中证数控",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 8,
+   "name": "港股通非银",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 9,
+   "name": "中证钢铁",
+   "mainMetric": "PB",
+   "currentValue": "0.84",
+   "percentile": 4.1,
+   "judge": "低估",
+   "pe": "225.15",
+   "pb": "0.84",
+   "dividendYield": "2.90%",
+   "pePercentile": 98.5,
+   "pbPercentile": 4.1,
+   "etfOnExchange": "515210",
+   "etfOffExchange": "008189"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 10,
+   "name": "中证有色",
+   "mainMetric": "PB",
+   "currentValue": "2.34",
+   "percentile": 42.0,
+   "judge": "合理",
+   "pe": "11.32",
+   "pb": "2.34",
+   "dividendYield": "2.26%",
+   "pePercentile": 0.3,
+   "pbPercentile": 42.0,
+   "etfOnExchange": "512400",
+   "etfOffExchange": "004432"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 11,
+   "name": "油气产业",
+   "mainMetric": "PE",
+   "currentValue": "--",
+   "percentile": "--",
+   "judge": "--",
+   "pe": "--",
+   "pb": "--",
+   "dividendYield": "--",
+   "pePercentile": "--",
+   "pbPercentile": "--",
+   "etfOnExchange": "--",
+   "etfOffExchange": "--"
+  },
+  {
+   "category": "七、周期行业",
+   "order": 12,
+   "name": "中证煤炭",
+   "mainMetric": "PB",
+   "currentValue": "1.85",
+   "percentile": 97.6,
+   "judge": "极高",
+   "pe": "18.81",
+   "pb": "1.85",
+   "dividendYield": "3.12%",
+   "pePercentile": 88.9,
+   "pbPercentile": 97.6,
+   "etfOnExchange": "515220",
+   "etfOffExchange": "008279"
+  }
+ ],
+ "footer": {
+  "quadrant": "低估<20%；合理20-<60%；高估60-<80%；极高≥80%",
+  "riskFree": "中债10年期国债到期收益率 1.51%（2026-12-18）"
+ }
+};
+
+/* ========================= 工具函数 ========================= */
+const $ = (id) => document.getElementById(id);
+const isBlank = (v) => v === undefined || v === null || v === '' ;
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isDash = (v) => isBlank(v) || String(v).trim() === '--';
+const show = (v) => isDash(v) ? '<span class="dash">--</span>' : escapeHtml(String(v));
+
+function toNum(v){
+  if (isBlank(v)) return null;
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+const JUDGE_COLOR = { '低估': 'var(--low)', '合理': 'var(--fair)', '高估': 'var(--high)', '极高': 'var(--extreme)' };
+const JUDGE_RANGE = { '低估': '<20%', '合理': '20–<60%', '高估': '60–<80%', '极高': '≥80%' };
+const JUDGE_EXAMPLE = {
+  '低估': '分批定投 / 加仓区',
+  '合理': '持有 / 网格',
+  '高估': '减仓 / 暂停定投',
+  '极高': '止盈 / 回避'
+};
+function judgeClass(j){
+  if (j === '低估') return 't-low';
+  if (j === '合理') return 't-fair';
+  if (j === '高估') return 't-high';
+  if (j === '极高') return 't-extreme';
+  return 't-plain';
+}
+function judgeTag(j){
+  if (isDash(j)) return '<span class="dash">--</span>';
+  return `<span class="tag ${judgeClass(j)}">${escapeHtml(j)}</span>`;
+}
+function judgeOf(p){
+  if (p === null || p === undefined) return null;
+  return p < 20 ? '低估' : p < 60 ? '合理' : p < 80 ? '高估' : '极高';
+}
+
+/* ========================= 状态 ========================= */
+const DEFAULT_DATA = JSON.parse(JSON.stringify(DATA));
+const state = {
+  data: DATA,
+  category: '__all',
+  judge: '__all',
+  keyword: '',
+  sortKey: null,   // percentile | pe | pb | dividendYield（不含 currentValue：PE/PB 混尺度）
+  sortDir: 1
+};
+
+/* ========================= 顶部概览 ========================= */
+const DIST_ORDER = ['低估', '合理', '高估', '极高'];
+const DIST_CLASS = { '低估': 'seg-low', '合理': 'seg-fair', '高估': 'seg-high', '极高': 'seg-extreme' };
+const DIST_ITEM = { '低估': 'd-low', '合理': 'd-fair', '高估': 'd-high', '极高': 'd-extreme' };
+
+function freshness(dateStr){
+  if (isBlank(dateStr)) return { text: '--', stale: true };
+  const raw = String(dateStr).trim();
+  const d = new Date(/T\d/.test(raw) ? raw : raw + 'T00:00:00');
+  if (isNaN(d.getTime())) return { text: '日期异常', stale: true };
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = Math.round((today - d) / 86400000);
+  if (days < 0) return { text: '日期异常', stale: true };   // 未来日期
+  if (days === 0) return { text: '当日', stale: false };
+  if (days <= 3) return { text: 'T-' + days, stale: false };
+  return { text: '滞后 ' + days + ' 天', stale: true };     // >3 天转黄，与说明一致
+}
+
+function renderOverview(){
+  const ov = state.data.overview || {};
+  const dist = ov.distribution || {};
+  const rows = Array.isArray(state.data.rows) ? state.data.rows : [];
+
+  $('dataDate').textContent = isDash(state.data.date) ? '--' : state.data.date;
+  const fr = freshness(state.data.date);
+  $('freshTag').textContent = fr.text;
+  $('freshTag').className = 'fresh' + (fr.stale ? ' stale' : '');
+
+  const judged = rows.filter(r => !isDash(r.judge)).length;
+  const keys = DIST_ORDER.filter(k => !isBlank(dist[k]));
+  const total = keys.reduce((s, k) => s + (toNum(dist[k]) || 0), 0);
+
+  if (keys.length === 0 || total === 0){
+    $('distBar').innerHTML = '';
+    $('distGrid').innerHTML = DIST_ORDER.map(k =>
+      `<div class="dist-item ${DIST_ITEM[k]}">
+         <div class="dist-name">${k}</div>
+         <div class="dist-val">--</div>
+         <div class="dist-pct">--</div>
+       </div>`).join('');
+    $('distTotal').textContent = '--';
+  } else {
+    $('distBar').innerHTML = keys.map(k => {
+      const pct = (toNum(dist[k]) / total) * 100;
+      return `<span class="${DIST_CLASS[k]}" style="width:${pct.toFixed(2)}%" title="${k} ${dist[k]}（${pct.toFixed(1)}%）"></span>`;
+    }).join('');
+
+    $('distGrid').innerHTML = DIST_ORDER.map(k => {
+      const v = dist[k];
+      const pct = isBlank(v) ? '--' : ((toNum(v) / total) * 100).toFixed(1) + '%';
+      return `<div class="dist-item ${DIST_ITEM[k]}">
+                <div class="dist-name">${k}</div>
+                <div class="dist-val">${show(v)}</div>
+                <div class="dist-pct">${pct}</div>
+              </div>`;
+    }).join('');
+
+    $('distTotal').textContent = `等权计数 · ${judged} / ${rows.length} 只可判估`;
+  }
+
+  const am = ov.all_market || {};
+  if (!am || (isDash(am.percentile) && isDash(am.judge))){
+    $('marketBox').innerHTML = '<span class="dash">--</span>';
+    $('marketMicro').textContent = '';
+  } else {
+    const p = toNum(am.percentile);
+    $('marketCode').textContent = /中证全指/.test(String(am.name||'')) ? '000985' : '--';
+    $('marketBox').innerHTML = `
+      <div class="gauge-num">${p === null ? '--' : p.toFixed(1)}${p === null ? '' : '<small>%</small>'}</div>
+      <div class="gauge-side">
+        <div class="market-name">${show(am.name)}　PE ${show(am.pe)}</div>
+        ${judgeTag(am.judge)}
+      </div>`;
+
+    const pbP = toNum(am.pbPercentile);
+    $('marketMicro').innerHTML =
+      `市值加权口径，<b>大市值权重主导</b>；左侧分布是按指数个数等权计数，两者不可直接对比。`
+      + (isDash(am.pb) ? '' : `<br>PB ${escapeHtml(String(am.pb))}${pbP === null ? '' : '（分位 ' + pbP.toFixed(1) + '%）'}　PE/PB 分位背离时以主指标为准（中证全指主指标为 PE）。`);
+  }
+}
+
+/* ========================= 分组 + 排序 ========================= */
+const CN_NUM = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+function catRank(name){
+  const m = String(name).match(/^([一二三四五六七八九十]+)、/);
+  if (m) return CN_NUM[m[1]] || 99;
+  return 99;
+}
+
+function buildGroups(){
+  const rows = Array.isArray(state.data.rows) ? state.data.rows.slice() : [];
+  const catOrder = [];
+  const catIndex = new Map();
+  rows.forEach(r => {
+    const c = isBlank(r.category) ? '未分类' : r.category;
+    if (!catIndex.has(c)){ catIndex.set(c, catOrder.length); catOrder.push(c); }
+  });
+  // 优先按中文序号排（一/二/三…），同秩按出现顺序
+  catOrder.sort((a, b) => {
+    const ra = catRank(a), rb = catRank(b);
+    if (ra !== rb) return ra - rb;
+    return catIndex.get(a) - catIndex.get(b);
+  });
+
+  const grouped = new Map();
+  catOrder.forEach(c => grouped.set(c, []));
+  rows.forEach((r, i) => {
+    const c = isBlank(r.category) ? '未分类' : r.category;
+    grouped.get(c).push({ row: r, origin: i });
+  });
+  grouped.forEach(list => list.sort((a, b) => {
+    const oa = toNum(a.row.order), ob = toNum(b.row.order);
+    if (oa === null && ob === null) return a.origin - b.origin;
+    if (oa === null) return 1;
+    if (ob === null) return -1;
+    return oa - ob;
+  }));
+
+  return { catOrder, grouped, total: rows.length };
+}
+
+/* ========================= 表体渲染 ========================= */
+function filterRow(r){
+  if (state.category !== '__all' && (isBlank(r.category) ? '未分类' : r.category) !== state.category) return false;
+  if (state.judge !== '__all' && String(r.judge || '') !== state.judge) return false;
+  if (state.keyword){
+    const k = state.keyword.trim().toLowerCase();
+    if (!String(r.name || '').toLowerCase().includes(k)) return false;
+  }
+  return true;
+}
+
+function sortRows(list){
+  if (!state.sortKey) return list;
+  const key = state.sortKey;
+  const dir = state.sortDir;
+  return list.slice().sort((a, b) => {
+    const va = toNum(a.row[key]), vb = toNum(b.row[key]);
+    if (va === null && vb === null) return 0;
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    return (va - vb) * dir;
+  });
+}
+
+function pctCell(r){
+  const v = toNum(r.percentile);
+  const peP = toNum(r.pePercentile), pbP = toNum(r.pbPercentile);
+  const tip = [
+    (peP === null ? 'PE 分位 --' : 'PE 分位 ' + peP + '%'),
+    (pbP === null ? 'PB 分位 --' : 'PB 分位 ' + pbP + '%')
+  ].join(' · ') + (isDash(r.mainMetric) ? '' : '　（主指标：' + r.mainMetric + '）');
+
+  if (v === null){
+    return `<div class="pct"><div class="track" title="${escapeHtml(tip)}">
+      <span class="dash" style="position:absolute;left:8px;top:1px;font-size:10px">--</span></div></div>`;
+  }
+  const clamped = Math.min(100, Math.max(0, v));
+  // 极端值不再把标签硬拉回中间：只做轻微让位，游标始终压在标签之上
+  const labelPos = Math.min(96, Math.max(4, clamped));
+  return `<div class="pct">
+    <div class="track" title="${escapeHtml(tip)}">
+      <div class="track-grad"></div>
+      <div class="tick" style="left:20%"></div>
+      <div class="tick" style="left:60%"></div>
+      <div class="tick" style="left:80%"></div>
+      <div class="knob" style="left:${clamped}%"></div>
+      <div class="pct-num" style="left:${labelPos}%">${v.toFixed(1)}%</div>
+    </div>
+  </div>`;
+}
+
+function peCell(pe){
+  if (isDash(pe)) return '<span class="dash">--</span>';
+  const v = toNum(pe);
+  if (v !== null && v <= 0) return `<span class="num">${escapeHtml(String(pe))}</span> <span class="anomaly">亏损</span>`;
+  if (v !== null && v > 200) return `<span class="num">${escapeHtml(String(pe))}</span> <span class="anomaly">失真</span>`;
+  return `<span class="num">${escapeHtml(String(pe))}</span>`;
+}
+
+function theadHtml(){
+  const th = (label, sortKey) => {
+    const on = state.sortKey === sortKey;
+    const arrow = on ? (state.sortDir === 1 ? '▲' : '▼') : '⇄';
+    return `<th class="sortable ${on ? 'on' : ''}" data-sort="${sortKey}">${label}<span class="arrow">${arrow}</span></th>`;
+  };
+  return `<colgroup>
+      <col style="width:21%"><col style="width:10%"><col style="width:15.5%"><col style="width:10.5%">
+      <col style="width:7.5%"><col style="width:7%"><col style="width:8%"><col style="width:10.25%"><col style="width:10.25%">
+    </colgroup>
+    <thead><tr>
+    <th>指数名称</th>
+    <th title="主指标 PE 或 PB，两者量纲不同，故本列不提供排序">当前值</th>
+    ${th('历史分位', 'percentile')}
+    <th>估值判断</th>
+    ${th('PE', 'pe')}
+    ${th('PB', 'pb')}
+    ${th('股息率', 'dividendYield')}
+    <th>场内基金</th>
+    <th>场外基金</th>
+  </tr></thead>`;
+}
+
+function rowHtml(r){
+  const chip = isDash(r.mainMetric) ? '' : `<span class="mchip">${escapeHtml(String(r.mainMetric))}</span>`;
+  return `<tr>
+    <td><div class="name">${show(r.name)}</div></td>
+    <td><span class="num num-strong">${chip}${show(r.currentValue)}</span></td>
+    <td>${pctCell(r)}</td>
+    <td>${judgeTag(r.judge)}</td>
+    <td>${peCell(r.pe)}</td>
+    <td><span class="num">${show(r.pb)}</span></td>
+    <td>${isDash(r.dividendYield) ? '<span class="dash">--</span>' : `<span class="num">${escapeHtml(String(r.dividendYield))}</span>`}</td>
+    <td>${isDash(r.etfOnExchange) ? '<span class="dash">--</span>' : `<span class="fund">${escapeHtml(String(r.etfOnExchange))}</span>`}</td>
+    <td>${isDash(r.etfOffExchange) ? '<span class="dash">--</span>' : `<span class="fund">${escapeHtml(String(r.etfOffExchange))}</span>`}</td>
+  </tr>`;
+}
+
+const SORT_LABEL = {percentile:'历史分位', pe:'PE', pb:'PB', dividendYield:'股息率'};
+
+function renderTables(){
+  const { catOrder, grouped, total } = buildGroups();
+  const host = $('groups');
+  let shown = 0;
+  const parts = [];
+
+  catOrder.forEach(cat => {
+    const list = grouped.get(cat).filter(x => filterRow(x.row));
+    if (list.length === 0) return;
+    const sorted = sortRows(list);
+    shown += sorted.length;
+    parts.push(`
+      <section class="group">
+        <div class="group-h">
+          <h2>${escapeHtml(cat)}</h2>
+          <span class="n">${sorted.length} 只</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>${theadHtml()}<tbody>${sorted.map(x => rowHtml(x.row)).join('')}</tbody></table>
+        </div>
+      </section>`);
+  });
+
+  host.innerHTML = parts.length ? parts.join('')
+    : `<div class="card"><div class="empty">当前筛选条件下没有数据。请调整分类 / 估值 / 关键词，或导入数据。</div></div>`;
+
+  $('countInfo').textContent = `显示 ${shown} / ${total} 只`;
+  $('noteMeta').textContent = state.sortKey
+    ? `排序：${SORT_LABEL[state.sortKey]} ${state.sortDir === 1 ? '升序' : '降序'}（组内排序，再次点击切换，第三次取消）`
+    : '排序：按 category / order 原始顺序';
+}
+
+/* ========================= 底部卡片 ========================= */
+function renderFooter(){
+  const f = state.data.footer || {};
+
+  // 四象限：分档 + 示例动作（原始阈值文本来自 footer.quadrant，动作仅作示例）
+  const q = f.quadrant;
+  if (isDash(q)){
+    $('quadrantBox').innerHTML = '<p class="muted">--</p>';
+  } else {
+    $('quadrantBox').innerHTML = `<table class="matrix">
+      <thead><tr><th style="width:24%">分档</th><th style="width:26%">历史分位</th><th>参考动作（示例）</th></tr></thead>
+      <tbody>${DIST_ORDER.map(k => `<tr>
+        <td>${judgeTag(k)}</td>
+        <td><span class="num" style="color:var(--ink-2)">${JUDGE_RANGE[k]}</span></td>
+        <td>${JUDGE_EXAMPLE[k]}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  // 无风险利率 + 风险溢价（用中证全指 PE 反推盈利收益率）
+  const rf = f.riskFree;
+  const am = (state.data.overview || {}).all_market || {};
+  const pe = toNum(am.pe);
+  const ey = pe && pe > 0 ? 100 / pe : null;
+  // 从 "中债10年期国债到期收益率 1.55%（2026-12-08）" 这类文本里取第一个百分数
+  const rfMatch = String(isBlank(rf) ? '' : rf).match(/(-?\d+(?:\.\d+)?)\s*[%％]/);
+  const rfVal = rfMatch ? parseFloat(rfMatch[1]) : null;
+
+  if (isDash(rf)){
+    $('riskFreeBox').innerHTML = '<p class="muted">--</p>';
+  } else {
+    const rows = [];
+    rows.push(`<div class="kv-row"><span>中债 10 年期国债</span><b>${rfVal === null ? '--' : rfVal.toFixed(2) + '%'}</b></div>`);
+    if (ey !== null){
+      rows.push(`<div class="kv-row"><span>中证全指盈利收益率（1/PE）</span><b>${ey.toFixed(2)}%</b></div>`);
+      if (rfVal !== null){
+        const spread = ey - rfVal;
+        const col = spread >= 0 ? 'var(--low)' : 'var(--high)';
+        rows.push(`<div class="kv-row"><span>风险溢价（盈利收益率 − 国债）</span><b style="color:${col}">${spread >= 0 ? '+' : ''}${spread.toFixed(2)} pct</b></div>`);
+      }
+    }
+    rows.push(`<p class="kv-note" style="margin-top:12px">${escapeHtml(String(rf))}。无风险利率仅作机会成本参照，不参与本表分档计算。</p>`);
+    $('riskFreeBox').innerHTML = `<div class="kv">${rows.join('')}</div>`;
+  }
+}
+
+/* ========================= 数据说明（数字全部按 DATA 现算） ========================= */
+function coverageStats(){
+  const rows = Array.isArray(state.data.rows) ? state.data.rows : [];
+  const isFullMissing = r => isDash(r.pe) && isDash(r.pb) && isDash(r.dividendYield) && isDash(r.percentile);
+  const full = rows.filter(isFullMissing);
+  const partial = rows.filter(r => !isFullMissing(r) && isDash(r.percentile));
+  return { rows, total: rows.length, fullMissing: full, partial };
+}
+
+function renderProvenance(){
+  const { rows, total, fullMissing, partial } = coverageStats();
+  const judged = rows.filter(r => !isDash(r.judge)).length;
+  const names = fullMissing.map(r => escapeHtml(String(r.name))).join('、');
+  const peNeg = rows.filter(r => { const v = toNum(r.pe); return v !== null && (v <= 0 || v > 200); })
+                   .map(r => escapeHtml(String(r.name)));
+
+  const items = [
+    `<b>数据时点</b>　${escapeHtml(String(state.data.date))} 收盘（数据源当日快照）。页面按浏览器当天日期自动标注新鲜度，超过 3 天转为黄色提示。`,
+    `<b>估值与分位来源</b>　韭圈儿指数估值库，按指数代码逐只取数，未做人工二次校对。分位为该平台默认回溯区间（约近 10 年），与券商研报口径可能相差数个百分点，未跨源混拼。`,
+    `<b>覆盖情况</b>　共 ${total} 只，可判估 ${judged} 只。估值字段全为 -- 的 ${fullMissing.length} 只（基金代码可能仍有值）：${names || '无'}${partial.length ? `；部分覆盖 ${partial.length} 只（有 PE/PB 但缺分位）：${partial.map(r => escapeHtml(String(r.name))).join('、')}` : ''}。估值字段未推算、未用近似指数替代。`,
+    `<b>主观察指标</b>　默认 PE；金融与重资产（银行/钢铁/有色/煤炭/细分化工/基建/300周期）按行业惯例用 PB；PE 为负或失真的（${peNeg.length ? peNeg.join('、') : '无'}）强制用 PB。PE ≤ 0 标「亏损」、> 200 标「失真」，仅作提示，不参与分档。`,
+    `<b>基金代码</b>　场内取该指数流动性最好的 ETF、场外取成立最早的 ETF 联接/指数基金，逐只经交易所行情接口核验代码存在性；仅为代表性产品，不构成推荐。`,
+    `<b>排序口径</b>　「当前值」列不提供排序：PE 与 PB 量纲不同，混排无投资含义。可排序列为历史分位、PE、PB、股息率，且只在各分组内部重排。`
+  ];
+  $('provList').innerHTML = items.map(t => `<li>${t}</li>`).join('');
+}
+
+/* ========================= 筛选器选项 ========================= */
+function renderFilters(){
+  const rows = Array.isArray(state.data.rows) ? state.data.rows : [];
+  const cats = [];
+  rows.forEach(r => {
+    const c = isBlank(r.category) ? '未分类' : r.category;
+    if (!cats.includes(c)) cats.push(c);
+  });
+  cats.sort((a,b) => (catRank(a) - catRank(b)) || 0);
+  const judges = [];
+  rows.forEach(r => {
+    if (!isDash(r.judge) && !judges.includes(String(r.judge))) judges.push(String(r.judge));
+  });
+
+  const fc = $('fc'), fj = $('fj');
+  fc.innerHTML = `<option value="__all">全部</option>` +
+    cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  fj.innerHTML = `<option value="__all">全部</option>` +
+    judges.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+
+  fc.value = cats.includes(state.category) ? state.category : '__all';
+  fj.value = judges.includes(state.judge) ? state.judge : '__all';
+}
+
+/* ========================= 总渲染 ========================= */
+function renderAll(){
+  renderOverview();
+  renderFilters();
+  renderTables();
+  renderFooter();
+  renderProvenance();
+}
+
+/* ========================= 数据自检 ========================= */
+function validateData(){
+  const issues = [];
+  const d = state.data;
+  const rows = Array.isArray(d.rows) ? d.rows : [];
+  if (!Array.isArray(d.rows)) issues.push('rows 不是数组');
+
+  const dist = (d.overview || {}).distribution || {};
+  const distSum = ['低估','合理','高估','极高'].reduce((s,k) => s + (toNum(dist[k]) || 0), 0);
+  const judged = rows.filter(r => !isDash(r.judge)).length;
+  if (distSum !== judged) issues.push(`分布合计 ${distSum} ≠ 可判估行数 ${judged}`);
+
+  rows.forEach(r => {
+    const p = toNum(r.percentile);
+    if (p !== null && !isDash(r.judge) && judgeOf(p) !== r.judge){
+      issues.push(`${r.name}：分位 ${p} 与判断「${r.judge}」不符（应为 ${judgeOf(p)}）`);
+    }
+    if (!isDash(r.mainMetric)){
+      const ref = r.mainMetric === 'PB' ? r.pbPercentile : r.pePercentile;
+      if (toNum(ref) !== null && p !== null && Math.abs(toNum(ref) - p) > 0.05){
+        issues.push(`${r.name}：主指标分位 ${p} 与该指标分位 ${ref} 不一致`);
+      }
+    }
+    ['etfOnExchange','etfOffExchange'].forEach(k => {
+      if (!isDash(r[k]) && !/^\d{6}$/.test(String(r[k]))) issues.push(`${r.name}：${k} 代码格式异常（${r[k]}）`);
+    });
+  });
+
+  return { ok: issues.length === 0, issues, checked: rows.length };
+}
+
+/* ========================= 事件 ========================= */
+$('fc').addEventListener('change', e => { state.category = e.target.value; renderTables(); });
+$('fj').addEventListener('change', e => { state.judge = e.target.value; renderTables(); });
+$('fk').addEventListener('input', e => { state.keyword = e.target.value; renderTables(); });
+$('freset').addEventListener('click', () => {
+  state.category = '__all'; state.judge = '__all'; state.keyword = '';
+  state.sortKey = null; state.sortDir = 1;
+  $('fc').value = '__all'; $('fj').value = '__all'; $('fk').value = '';
+  renderTables();
+});
+
+// 排序：升 → 降 → 取消
+document.addEventListener('click', e => {
+  const th = e.target.closest('th.sortable');
+  if (!th) return;
+  const key = th.dataset.sort;
+  if (state.sortKey !== key){ state.sortKey = key; state.sortDir = 1; }
+  else if (state.sortDir === 1){ state.sortDir = -1; }
+  else { state.sortKey = null; state.sortDir = 1; }
+  renderTables();
+});
+
+// 导出当前视图 CSV
+$('csvBtn').addEventListener('click', () => {
+  const { catOrder, grouped } = buildGroups();
+  const head = ['分类','序号','指数名称','主观察指标','当前值','历史分位%','估值判断','PE','PB','股息率','场内基金','场外基金','PE分位%','PB分位%'];
+  const lines = [head.join(',')];
+  catOrder.forEach(cat => {
+    sortRows(grouped.get(cat).filter(x => filterRow(x.row))).forEach(({row: r}) => {
+      lines.push([r.category, r.order, r.name, r.mainMetric, r.currentValue, r.percentile, r.judge,
+        r.pe, r.pb, r.dividendYield, r.etfOnExchange, r.etfOffExchange, r.pePercentile, r.pbPercentile]
+        .map(v => `"${String(isBlank(v) ? '' : v).replace(/"/g,'""')}"`).join(','));
+    });
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `指数估值观察表_${state.data.date || 'export'}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+});
+
+// 数据自检
+function showCheckResult(r, prefix){
+  const el = $('checkOut');
+  el.hidden = false;
+  el.className = 'checkline' + (r.ok ? '' : ' bad');
+  if (r.ok){
+    el.innerHTML = `<b>自检通过</b>　${prefix}${r.checked} 行：分布合计、分位与判断一致、基金代码格式均正常`;
+  } else {
+    el.innerHTML = `<b>自检发现 ${r.issues.length} 处问题</b>　${escapeHtml(r.issues.slice(0,3).join('；'))}${r.issues.length>3?' …':''}（完整列表见控制台）`;
+    console.warn('[validateData]', r.issues);
+  }
+}
+$('checkBtn').addEventListener('click', () => showCheckResult(validateData(), ''));
+window.validateData = validateData;
+
+/* ---- 导入抽屉 ---- */
+const drawer = $('drawer');
+let lastFocus = null;
+function openDrawer(){
+  lastFocus = document.activeElement;
+  $('jsonInput').value = JSON.stringify(state.data, null, 2);
+  $('importMsg').textContent = ''; $('importMsg').className = 'msg';
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden','false');
+  setTimeout(() => $('jsonInput').focus(), 30);
+}
+function closeDrawer(){
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden','true');
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$('openImport').addEventListener('click', openDrawer);
+$('closeImport').addEventListener('click', closeDrawer);
+drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
+document.addEventListener('keydown', e => {
+  if (!drawer.classList.contains('open')) return;
+  if (e.key === 'Escape'){ e.preventDefault(); closeDrawer(); }
+  if (e.key === 'Tab'){
+    const f = drawer.querySelectorAll('button, textarea, input');
+    if (!f.length) return;
+    const first = f[0], last = f[f.length-1];
+    if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
+
+function assertPayload(obj){
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('顶层必须是对象');
+  if (!Array.isArray(obj.rows)) throw new Error('缺少 rows 数组');
+  if (obj.rows.length === 0) throw new Error('rows 为空');
+  const ov = obj.overview;
+  if (ov !== undefined){
+    if (typeof ov !== 'object' || ov === null) throw new Error('overview 必须是对象');
+    if (ov.distribution !== undefined && (typeof ov.distribution !== 'object' || ov.distribution === null))
+      throw new Error('overview.distribution 必须是对象');
+    if (ov.all_market !== undefined && (typeof ov.all_market !== 'object' || ov.all_market === null))
+      throw new Error('overview.all_market 必须是对象');
+  }
+  if (obj.footer !== undefined && (typeof obj.footer !== 'object' || obj.footer === null))
+    throw new Error('footer 必须是对象');
+  obj.rows.forEach((r, i) => {
+    if (!r || typeof r !== 'object') throw new Error(`第 ${i+1} 行不是对象`);
+    if (!r.name) throw new Error(`第 ${i+1} 行缺少 name`);
+  });
+}
+
+function applyPayload(obj){
+  assertPayload(obj);
+  state.data = obj;
+  state.category = '__all'; state.judge = '__all'; state.keyword = '';
+  state.sortKey = null; state.sortDir = 1;
+  $('fk').value = '';
+  renderAll();
+  const v = validateData();
+  showCheckResult(v, '导入数据已自检：');
+  $('importMsg').className = 'msg ok';
+  $('importMsg').textContent = `已渲染 ${obj.rows.length} 行数据。` + (v.ok ? '自检通过。' : `自检发现 ${v.issues.length} 处问题。`);
+}
+
+$('applyJson').addEventListener('click', () => {
+  const raw = $('jsonInput').value.trim();
+  if (!raw){ $('importMsg').className = 'msg'; $('importMsg').textContent = '内容为空。'; return; }
+  try { applyPayload(JSON.parse(raw)); }
+  catch (err) { $('importMsg').className = 'msg'; $('importMsg').textContent = '解析失败：' + err.message; }
+});
+
+$('fileInput').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('jsonInput').value = String(reader.result);
+    try { applyPayload(JSON.parse(String(reader.result))); }
+    catch (err) { $('importMsg').className = 'msg'; $('importMsg').textContent = '解析失败：' + err.message; }
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+$('restoreJson').addEventListener('click', () => {
+  state.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  $('jsonInput').value = JSON.stringify(state.data, null, 2);
+  state.category = '__all'; state.judge = '__all'; state.keyword = '';
+  state.sortKey = null; state.sortDir = 1;
+  $('fk').value = '';
+  renderAll();
+  $('importMsg').className = 'msg ok';
+  $('importMsg').textContent = '已还原为内置数据。';
+});
+
+/* 启动 */
+renderAll();
+</script>
+</body>
+</html>
